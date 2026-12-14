@@ -12,6 +12,7 @@ Built for day-to-day web and email QA: checking that a landing page or email tem
 - **Measure tool:** drag to measure any distance on the page
 - **Spacing scan:** measures the space above, below and beside the element under the mouse
 - **Baseline grid:** 4 or 8 px
+- **Saved guides:** save, load, export and import named sets of guides
 
 It only draws inside the page itself (not the tabs or address bar).
 
@@ -46,5 +47,16 @@ The rulers and draggable guides were inspired by [tgohn/chrome-ruler](https://gi
 | ⌃⇧ arrows | Nudge the grid 1 px / 10 px; ⌃⇧0 resets |
 
 Hold ⌥ (Option) while dragging a guide to turn snapping off; drag a guide back onto a ruler to delete it. The toolbar icon opens settings for layout, custom widths, color and opacity.
+
+## Saved guides
+
+From the toolbar icon, under **Saved guides**:
+
+- **Save:** stores the current ruler guides and layout under a name.
+- **Load:** restores a saved set on any page, even after a reload.
+- **Delete:** click twice to confirm.
+- **Export… / Import…:** move sets between browsers or share them with a team as a `.json` file. Imported sets with the same name are renamed, never overwritten.
+
+Vertical guides are saved relative to the layout's center line, so guides for a centered email line up again at a different window width.
 
 Does not run on `chrome://` pages or the Chrome Web Store (browser restriction). If ⌃⇧G does nothing, set it at `chrome://extensions/shortcuts`.

@@ -10,6 +10,8 @@
  hr{border:0;border-top:1px solid #ddd;margin:10px 0}
  table{border-collapse:collapse;width:100%;font-size:11px}td{padding:2px 0}td:first-child{font-family:ui-monospace,Menlo,monospace;white-space:nowrap;padding-right:8px;color:#c06}
  .note{color:#777;font-size:11px;margin-top:6px}
+ .row{display:flex;gap:4px;justify-content:flex-end;margin:4px 0 8px}.row button{padding:3px 7px}
+ input[type=text]{font:inherit}
 </style></head><body>
 <h1>Grid Overlay <button id="toggle">Show</button></h1>
 <label>Layout <select id="preset"></select></label>
@@ -29,6 +31,15 @@
 <label>Edge lines across page <input id="edgeLines" type="checkbox"></label>
 <label>Nudge (offset px) <input id="offsetX" type="number"></label>
 <button id="measure">Measure tool</button> <button id="clear">Clear lines &amp; measurements</button>
+<hr>
+<div id="sets">
+ <label>Save guides as <input id="setName" type="text" style="width:120px" placeholder="name"></label>
+ <div class="row"><button id="saveSet">Save</button></div>
+ <label>Saved guides <select id="setList"></select></label>
+ <div class="row"><button id="loadSet">Load</button> <button id="delSet">Delete</button> <button id="exportSets">Export…</button> <button id="importSets">Import…</button></div>
+ <input id="importFile" type="file" accept=".json,application/json" hidden>
+ <div class="note" id="setMsg">Saves the ruler guides plus the layout. Export makes a file you can share with the team.</div>
+</div>
 <hr>
 <table>
  <tr><td>⌃⇧G</td><td>Show / hide</td></tr>

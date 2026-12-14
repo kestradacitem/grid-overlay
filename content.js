@@ -490,6 +490,22 @@
     else if (m.type === "show") setVisible(!!m.on);
     else if (m.type === "clear") clearAll();
     else if (m.type === "measure") setMeasure(!measureMode);
+    else if (m.type === "getGuides") {
+      // vertical guides are saved relative to the layout's center line, so they survive window-width changes
+      const cx = geom().cx;
+      return reply({ h: [...new Set(hLines)].sort((a, b) => a - b), v: [...new Set(vLines)].sort((a, b) => a - b).map(x => Math.round(x - cx)) });
+    }
+    else if (m.type === "setGuides") {
+      const apply = () => {
+        const cx = geom().cx, num = a => (Array.isArray(a) ? a.map(Number).filter(Number.isFinite) : []);
+        hLines = num(m.h).map(Math.round); vLines = num(m.v).map(d => Math.round(cx + d));
+        order = [...hLines.map(v => ({ k: "h", v })), ...vLines.map(v => ({ k: "v", v }))];
+        setVisible(true);
+      };
+      // the popup may have just changed the layout; read it first so the center line is right
+      chrome.storage.sync.get(DEFAULTS, v => { S = { ...DEFAULTS, ...v }; apply(); reply({ visible, lines: hLines.length + vLines.length }); });
+      return true;
+    }
     reply({ visible, lines: hLines.length + vLines.length });
   });
 })();

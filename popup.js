@@ -56,3 +56,87 @@ chrome.tabs.query({ active: true, currentWindow: true }, async ([t]) => {
 });
 btn.onclick = async () => showState(await toTab({ type: "toggle" }));
 $("clear").onclick = () => toTab({ type: "clear" });
+
+// ---------- saved guide sets (chrome.storage.local: { guideSets: { name: { h, v, layout, offsetX, saved } } }) ----------
+const inTab = new URLSearchParams(location.search).has("import");   // opened as a tab so the file picker can't close it
+const setMsg = msg => { $("setMsg").textContent = msg; };
+const getSets = () => new Promise(r => chrome.storage.local.get({ guideSets: {} }, v => r(v.guideSets || {})));
+const putSets = sets => new Promise(r => chrome.storage.local.set({ guideSets: sets }, r));
+async function listSets(select) {
+  const sets = await getSets(), sel = $("setList");
+  sel.innerHTML = "";
+  const names = Object.keys(sets).sort((a, b) => a.localeCompare(b));
+  names.forEach(n => sel.add(new Option(`${n}  (${sets[n].h.length + sets[n].v.length})`, n)));
+  if (!names.length) sel.add(new Option("— none saved —", ""));
+  if (select && sets[select]) sel.value = select;
+  return sets;
+}
+listSets();
+chrome.tabs.query({ active: true, currentWindow: true }, ([t]) => {
+  if (inTab) return;
+  try { const u = new URL(t.url); $("setName").value = `${u.hostname.replace(/^www\./, "")} ${new Date().toISOString().slice(0, 10)}`; } catch {}
+});
+if (inTab) { for (const id of ["toggle", "measure", "clear", "saveSet", "loadSet"]) $(id).disabled = true; setMsg("Import page: choose a file. Then close this tab and use Load from the toolbar icon."); }
+
+$("saveSet").onclick = async () => {
+  const name = $("setName").value.trim();
+  if (!name) return setMsg("Type a name first.");
+  const g = await toTab({ type: "getGuides" });
+  if (!g || g.error || !Array.isArray(g.h)) return setMsg("Can't read guides on this page.");
+  if (!g.h.length && !g.v.length) return setMsg("No guides on the page yet. Drag some from the rulers first.");
+  const sets = await getSets();
+  if (sets[name] && !$("saveSet").dataset.confirm) { $("saveSet").dataset.confirm = "1"; $("saveSet").textContent = "Overwrite?"; return setMsg(`"${name}" exists. Click again to overwrite.`); }
+  delete $("saveSet").dataset.confirm; $("saveSet").textContent = "Save";
+  const s = await new Promise(r => chrome.storage.sync.get(DEFAULTS, r));
+  sets[name] = { h: g.h, v: g.v, layout: s.layout, offsetX: s.offsetX, saved: new Date().toISOString() };
+  await putSets(sets); await listSets(name);
+  setMsg(`Saved "${name}": ${g.h.length} horizontal, ${g.v.length} vertical.`);
+};
+$("setName").oninput = () => { delete $("saveSet").dataset.confirm; $("saveSet").textContent = "Save"; };
+
+$("loadSet").onclick = async () => {
+  const name = $("setList").value, set = (await getSets())[name];
+  if (!set) return setMsg("Nothing selected.");
+  await new Promise(r => chrome.storage.sync.set({ layout: set.layout || DEFAULTS.layout, offsetX: set.offsetX || 0 }, r));
+  const r = await toTab({ type: "setGuides", h: set.h, v: set.v });
+  if (!r || r.error) return setMsg("Can't load guides on this page.");
+  chrome.storage.sync.get(DEFAULTS, fill); showState(r);
+  setMsg(`Loaded "${name}" (${r.lines} guides).`);
+};
+
+$("delSet").onclick = async () => {
+  const name = $("setList").value, sets = await getSets();
+  if (!sets[name]) return setMsg("Nothing selected.");
+  if ($("delSet").dataset.confirm !== name) { $("delSet").dataset.confirm = name; $("delSet").textContent = "Sure?"; return setMsg(`Click again to delete "${name}".`); }
+  delete sets[name]; delete $("delSet").dataset.confirm; $("delSet").textContent = "Delete";
+  await putSets(sets); await listSets(); setMsg(`Deleted "${name}".`);
+};
+$("setList").onchange = () => { delete $("delSet").dataset.confirm; $("delSet").textContent = "Delete"; };
+
+$("exportSets").onclick = async () => {
+  const sets = await getSets();
+  if (!Object.keys(sets).length) return setMsg("Nothing saved to export.");
+  const blob = new Blob([JSON.stringify({ app: "Grid Overlay", version: 1, guideSets: sets }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `grid-overlay-guides-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  setMsg(`Exported ${Object.keys(sets).length} set(s) to Downloads.`);
+};
+
+$("importSets").onclick = () => {
+  if (!inTab) { chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?import=1") }); window.close(); return; }
+  $("importFile").click();
+};
+$("importFile").onchange = async () => {
+  const f = $("importFile").files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text()), incoming = data.guideSets || {};
+    const ok = Object.entries(incoming).filter(([, s]) => s && Array.isArray(s.h) && Array.isArray(s.v));
+    if (!ok.length) throw new Error("no guide sets in file");
+    const sets = await getSets(); let renamed = 0;
+    for (let [n, s] of ok) { let k = n, i = 2; while (sets[k] && JSON.stringify(sets[k]) !== JSON.stringify(s)) { k = `${n} (${i++})`; } if (k !== n) renamed++; sets[k] = s; }
+    await putSets(sets); await listSets();
+    setMsg(`Imported ${ok.length} set(s)${renamed ? `, ${renamed} renamed to avoid overwriting` : ""}. Close this tab and use Load from the toolbar icon.`);
+  } catch (e) { setMsg(`Import failed: ${e.message}`); }
+  $("importFile").value = "";
+};
