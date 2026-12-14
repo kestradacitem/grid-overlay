@@ -22,7 +22,9 @@ The rulers and draggable guides were inspired by [tgohn/chrome-ruler](https://gi
 
 ## Install
 
-1. Download or clone this repository.
+**Download:** [github.com/kestradacitem/grid-overlay](https://github.com/kestradacitem/grid-overlay) · [direct ZIP](https://github.com/kestradacitem/grid-overlay/archive/refs/heads/main.zip)
+
+1. Download the ZIP above (or clone this repository) and unzip it somewhere permanent.
 2. Open `chrome://extensions` (Edge: `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the repository folder.
 4. Pin Grid Overlay from the puzzle icon, then reload any open tabs.
